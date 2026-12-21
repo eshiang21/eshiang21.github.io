@@ -121,6 +121,9 @@
       { title: "Paris 2026", youtubeId: "7-TjXbl0XqM", image: "/images/concerts/paris_2026.png", artist: "Celine Dion", venue: "Plenitude Arena", city: "Paris, France", date: "Sep 19, 2026", purchaseMethod: "Resale", purchaseTiming: "Week Of", category: "Pop", thoughts: "", favoriteSong: "", funFact: "" },
       { title: "The Unraveled Tour", youtubeId: "L1DQRoxpbiA", image: "/images/concerts/the_unraveled_tour.png", artist: "Olivia Rodrigo", venue: "Peoplesbank Arena", city: "Hartford, CT", date: "Sep 25, 2026", purchaseMethod: "AXS", purchaseTiming: "Day Of", category: "Pop", thoughts: "", favoriteSong: "", funFact: "" },
       { title: "THE WILDWORLD TOUR", youtubeId: "XqXTnCMkt1c", image: "/images/concerts/the_wildworld_tour.png", artist: "KATSEYE", venue: "UBS Arena", city: "New York, NY", date: "Oct 24, 2026", purchaseMethod: "Ticketmaster", purchaseTiming: "Day Of", category: "Pop", thoughts: "", favoriteSong: "", funFact: "" },
+      { title: "VIVA LA LISA", youtubeId: "1BSqWELqON4", image: "/images/concerts/lisa.png", artist: "LISA", venue: "The Colosseum", city: "Las Vegas, NV", date: "Nov 12, 13 & 14, 2026", purchaseMethod: "Ticketmaster", purchaseTiming: "Day Of", category: "Pop", thoughts: "", favoriteSong: "", funFact: "" },
+      { title: "Rockefeller Center Christmas Tree Lighting Ceremony", youtubeId: "oTGI4VqLx5Q", image: "/images/concerts/tree.png", artist: "Rockefeller", venue: "Rockefeller", city: "New York, NY", date: "Dec 2, 2026", purchaseMethod: "1iota", purchaseTiming: "Week Of", category: "Holiday", thoughts: "", favoriteSong: "", funFact: "" },
+      { title: "The Look At My Life Tour", youtubeId: "JjIATZf-6J0", image: "/images/concerts/gracie.png", artist: "Gracie Abrams", venue: "Oakland Arena", city: "Oakland, CA", date: "Dec 6, 2026", purchaseMethod: "Resale", purchaseTiming: "Planned", category: "Pop", thoughts: "", favoriteSong: "", funFact: "" },
       { title: "Little Miss Drama Tour", youtubeId: "pfMTQIaVPz0", image: "/images/concerts/little_miss_drama_tour.png", artist: "Cardi B", venue: "Madison Square Garden", city: "New York, NY", date: "Mar 26, 2026", purchaseMethod: "Box Office", purchaseTiming: "Week Of", category: "Rap", thoughts: "Gives everything into performance.", favoriteSong: "Be Careful", funFact: "The row we found was pretty empty the entire time." },
       { title: "Dance for the Holidays", youtubeId: "xm64iVeBKWk", image: "/images/concerts/dance_for_the_holidays.png", artist: "Derek Hough", venue: "San Jose Civic", city: "San Jose, CA", date: "Dec 22, 2024", purchaseMethod: "Ticketmaster", purchaseTiming: "Planned", category: "Dance", thoughts: "", favoriteSong: "", funFact: "" },
       { title: "HIT ME HARD AND SOFT: THE TOUR", youtubeId: "880kvqbU5UA", image: "/images/concerts/hit_me_hard_and_soft_the_tour.png", artist: "Billie Eilish", venue: "SAP Center", city: "San Jose, CA", date: "Dec 10, 2024", purchaseMethod: "Ticketmaster", purchaseTiming: "Planned", category: "Pop", thoughts: "", favoriteSong: "", funFact: "" },
@@ -137,7 +140,7 @@
 
     const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-    const parseDate = d => new Date(d.replace(/\s&[^,]+/, ''));
+    const parseDate = d => { const m = d.match(/^([A-Za-z]+ \d+).*(\d{4})$/); return m ? new Date(`${m[1]}, ${m[2]}`) : new Date(d); };
     concerts.sort((a, b) => parseDate(b.date) - parseDate(a.date));
 
     // ── FILTERS ──
@@ -240,8 +243,15 @@
     window.addEventListener('resize', syncFeaturedCard);
 
     const featuredVideos = {
+      '2026': 'aRn7MgIqbN0',
       '2025': 'braKZFveGKw',
       '2024': 'TEGlfklP49c',
+    };
+
+    const featuredImages = {
+      '2026': '/images/concerts/2026.PNG',
+      '2025': '/images/concerts/2025.jpg',
+      '2024': '/images/concerts/2024.PNG',
     };
 
     function insertFeaturedTiles() {
@@ -252,9 +262,8 @@
         const year = yearEl.textContent.trim();
         const ytId = featuredVideos[year];
         if (!ytId) return;
-        const thumb = ytId
-          ? `<img src="https://img.youtube.com/vi/${ytId}/hqdefault.jpg" alt="Year in Review — ${year}" />`
-          : '';
+        const imgSrc = featuredImages[year] || `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+        const thumb = `<img src="${imgSrc}" alt="Year in Review — ${year}" />`;
         const ytLink = ytId
           ? `<a class="card-yt-link" href="https://www.youtube.com/watch?v=${ytId}" target="_blank" rel="noopener noreferrer" aria-label="Watch on YouTube" title="Watch on YouTube">
                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.75 15.5V8.5l6.25 3.5-6.25 3.5z"/></svg>
