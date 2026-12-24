@@ -5,6 +5,208 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Travel — Eddie</title>
   <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ── VIEW TOGGLE ── */
+    .view-toggle {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .view-toggle button {
+      padding: 0.35rem 0.9rem;
+      font-size: 0.75rem;
+      font-family: var(--sans);
+      font-weight: 500;
+      border: none;
+      background: none;
+      color: var(--gray2);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .view-toggle button.active { background: var(--black); color: #fff; }
+    .view-toggle button:not(.active):hover { background: var(--border); color: var(--black); }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .filter-left { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+    /* ── MAP LAYOUT ── */
+    #map-container {
+      display: none;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      height: 560px;
+    }
+    #map-container.visible { display: flex; }
+    #travel-grid.hidden { display: none; }
+    #travel-map { flex: 1; height: 100%; min-width: 0; }
+
+    /* ── SIDE PANEL ── */
+    #map-panel {
+      width: 300px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    #panel-header {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    #panel-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--gray2);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    #panel-clear {
+      font-size: 0.68rem;
+      font-family: var(--sans);
+      color: var(--gray2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.2rem 0.6rem;
+      cursor: pointer;
+      display: none;
+      transition: all 0.15s;
+    }
+    #panel-clear:hover { background: var(--border); color: var(--black); }
+    #panel-clear.visible { display: block; }
+    #panel-list { flex: 1; overflow-y: auto; padding: 0.4rem; }
+
+    .panel-item {
+      display: flex;
+      gap: 0.6rem;
+      padding: 0.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .panel-item:hover { background: var(--surface); }
+    .panel-item.active { background: var(--surface); }
+    .panel-thumb {
+      width: 72px;
+      height: 41px;
+      border-radius: 5px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--card-bg);
+    }
+    .panel-info { flex: 1; min-width: 0; }
+    .panel-item-title {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--black);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .panel-item-meta {
+      font-size: 0.67rem;
+      color: var(--gray2);
+      margin-top: 0.15rem;
+      line-height: 1.4;
+    }
+    .panel-item-season {
+      font-size: 0.65rem;
+      color: var(--gray3);
+      margin-top: 0.1rem;
+      font-style: italic;
+    }
+    #panel-empty {
+      padding: 1.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--gray3);
+      text-align: center;
+      display: none;
+    }
+
+
+    /* ── LEAFLET POPUP ── */
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18) !important;
+    }
+    .leaflet-popup-content { margin: 0 !important; width: 200px !important; }
+    .leaflet-popup-tip-container { display: none; }
+    .map-popup-thumb { aspect-ratio: 16/9; width: 100%; object-fit: cover; display: block; }
+    .map-popup-info { padding: 0.55rem 0.7rem 0.7rem; }
+    .map-popup-title { font-size: 0.78rem; font-weight: 600; color: #111; line-height: 1.3; font-family: 'Inter', sans-serif; }
+    .map-popup-meta { font-size: 0.67rem; color: #888; font-family: 'Inter', sans-serif; margin-top: 0.15rem; }
+    .map-popup-watch { display: inline-block; margin-top: 0.45rem; font-size: 0.68rem; font-weight: 500; color: #0066ff; text-decoration: none; font-family: 'Inter', sans-serif; }
+    .map-popup-watch:hover { text-decoration: underline; }
+
+    .map-marker-pin {
+      position: relative;
+      width: 20px; height: 28px;
+      cursor: pointer;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.18));
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .map-marker-pin:hover {
+      transform: scale(1.2) translateY(-3px);
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));
+    }
+    .map-marker-pin svg .pin-body {
+      transition: fill 0.15s, stroke 0.15s;
+    }
+    .map-marker-pin svg .pin-dot {
+      transition: fill 0.15s;
+    }
+    .map-marker-pin:hover svg .pin-body {
+      fill: rgba(0,102,255,0.35);
+      stroke: rgba(0,102,255,0.75);
+    }
+    .map-marker-pin:hover svg .pin-dot {
+      fill: rgba(0,102,255,0.75);
+    }
+    .map-marker-pin::after {
+      content: attr(data-year);
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 0.18rem 0.45rem;
+      border-radius: 20px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+    .map-marker-pin:hover::after { opacity: 1; }
+  </style>
 </head>
 <body>
   <nav>
@@ -23,50 +225,428 @@
     </header>
 
     <section class="section">
-      <div class="section-label">
-        <span>All destinations</span>
-        <span class="section-count" id="count"></span>
+      <div class="filter-row">
+        <div class="filter-left">
+          <select class="filter-select" id="filter-year"><option value="">Year</option></select>
+          <select class="filter-select" id="filter-region"><option value="">Region</option></select>
+          <select class="filter-select" id="filter-country"><option value="">Country</option></select>
+          <button class="filter-clear" id="filter-clear">Clear</button>
+        </div>
+        <div class="view-toggle">
+          <button id="btn-map" class="active">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+              <line x1="8" y1="2" x2="8" y2="18"/>
+              <line x1="16" y1="6" x2="16" y2="22"/>
+            </svg>
+            Map
+          </button>
+          <button id="btn-grid">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <rect x="0" y="0" width="5" height="5" rx="1"/>
+              <rect x="7" y="0" width="5" height="5" rx="1"/>
+              <rect x="0" y="7" width="5" height="5" rx="1"/>
+              <rect x="7" y="7" width="5" height="5" rx="1"/>
+            </svg>
+            Grid
+          </button>
+        </div>
       </div>
+
       <div class="video-grid" id="travel-grid"></div>
+
+      <div id="map-container">
+        <div id="travel-map"></div>
+        <div id="map-panel">
+          <div id="panel-header">
+            <span id="panel-title">All videos</span>
+            <button id="panel-clear">× Clear</button>
+          </div>
+          <div id="panel-list"></div>
+          <div id="panel-empty">No videos in this region.</div>
+        </div>
+      </div>
     </section>
   </main>
 
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close">✕</button>
+      <div class="modal-video">
+        <iframe id="modal-iframe" title="Travel video" frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="modal-info">
+        <p class="modal-title" id="modal-title"></p>
+        <p class="modal-artist-name" id="modal-location"></p>
+        <p class="modal-date-text" id="modal-year"></p>
+        <div class="modal-divider"></div>
+        <div class="modal-extras" id="modal-extras"></div>
+      </div>
+    </div>
+  </div>
+
   <footer>
     <span>Eddie</span>
-    <span id="year"></span>
+    <span id="yr"></span>
   </footer>
 
   <script src="../js/main.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    document.getElementById('year').textContent = '© ' + new Date().getFullYear();
+    document.getElementById('yr').textContent = '© ' + new Date().getFullYear();
 
-    // Add your travel videos here ↓
+    // ── DATA ──
     const travels = [
-      { title: "Video Title Here", youtubeId: "YOUR_VIDEO_ID", location: "City, Country", year: "2025", notes: "" },
+      { title: "Brazil & Argentina", youtubeId: "zKrWIXF0Wx8", year: "2025", season: "Summer", notes: "", image: "/images/travel/br_arg.png",
+        locations: [
+          { location: "Brazil",    country: "Brazil",    region: "South America", lat: -14.2350, lng: -51.9253 },
+          { location: "Argentina", country: "Argentina", region: "South America", lat: -38.4161, lng: -63.6167 },
+        ] },
+      { title: "London (Holidays!)", youtubeId: "-VDfiUaMN6o", year: "2025", season: "Winter", notes: "", image: "/images/travel/ln.png",
+        locations: [
+          { location: "London", country: "United Kingdom", region: "Europe", lat: 51.5074, lng: -0.1278 },
+        ] },
+      { title: "Orlando", youtubeId: "rqR3Xw2hqNE", year: "2024", season: "Winter", notes: "", image: "/images/travel/orl.png",
+        locations: [
+          { location: "Orlando", country: "United States", region: "North America", lat: 28.5383, lng: -81.3792 },
+        ] },
+      { title: "Northern Europe Cruise", youtubeId: "nIpv1JL3Ot4", year: "2024", season: "Summer", notes: "", image: "/images/travel/north.png",
+        locations: [
+          { location: "Belgium",     country: "Belgium",     region: "Europe", lat: 50.5039, lng:   4.4699 },
+          { location: "Netherlands", country: "Netherlands", region: "Europe", lat: 52.1326, lng:   5.2913 },
+          { location: "Iceland",     country: "Iceland",     region: "Europe", lat: 64.9631, lng: -19.0208 },
+          { location: "Norway",      country: "Norway",      region: "Europe", lat: 60.4720, lng:   8.4689 },
+        ] },
+      { title: "Taiwan", youtubeId: "Wyf33NjE6HI", year: "2024", season: "Spring", notes: "", image: "/images/travel/tw.png",
+        locations: [
+          { location: "Taiwan", country: "Taiwan", region: "Asia", lat: 23.6978, lng: 120.9605 },
+        ] },
+      { title: "Japan & Korea", youtubeId: "dvCwOLs2NTM", year: "2024", season: "Winter", notes: "", image: "/images/travel/jp_kr.png",
+        locations: [
+          { location: "Japan",       country: "Japan",       region: "Asia", lat: 36.2048, lng: 138.2529 },
+          { location: "South Korea", country: "South Korea", region: "Asia", lat: 35.9078, lng: 127.7669 },
+        ] },
     ];
 
-    document.getElementById('count').textContent = travels.length + ' videos';
+    const seasonOrder = { 'Winter': 4, 'Fall': 3, 'Summer': 2, 'Spring': 1 };
+    travels.sort((a, b) =>
+      b.year !== a.year ? b.year - a.year : (seasonOrder[b.season] || 0) - (seasonOrder[a.season] || 0)
+    );
 
-    const grid = document.getElementById('travel-grid');
-    travels.forEach(t => {
-      grid.insertAdjacentHTML('beforeend', `
-        <article class="video-card">
-          <div class="video-embed">
-            <iframe src="https://www.youtube.com/embed/${t.youtubeId}" title="${t.title}"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-          </div>
-          <div class="video-info">
-            <p class="title">${t.title}</p>
-            <div class="byline">
-              <span>${t.location}</span>
-              <span class="byline-dot">•</span>
-              <span>${t.year}</span>
-            </div>
-            ${t.notes ? `<p style="font-size:0.78rem;color:var(--gray2);margin-top:0.3rem;">${t.notes}</p>` : ''}
-          </div>
-        </article>
-      `);
+    // ── CONTINENT DEFINITIONS ──
+    // Each continent has: label position, bounding box for click detection, and region name matching the data
+    const continents = [
+      { name: 'North America', region: 'North America', lat: 50,  lng: -100,  bounds: { latMin: 15,  latMax: 85,  lngMin: -170, lngMax: -50  } },
+      { name: 'South America', region: 'South America', lat: -18, lng: -58,   bounds: { latMin: -60, latMax: 15,  lngMin: -85,  lngMax: -30  } },
+      { name: 'Europe',        region: 'Europe',        lat: 55,  lng: 18,    bounds: { latMin: 35,  latMax: 72,  lngMin: -25,  lngMax: 45   } },
+      { name: 'Africa',        region: 'Africa',        lat: 3,   lng: 22,    bounds: { latMin: -38, latMax: 38,  lngMin: -20,  lngMax: 55   } },
+      { name: 'Asia',          region: 'Asia',          lat: 42,  lng: 95,    bounds: { latMin: 0,   latMax: 78,  lngMin: 25,   lngMax: 180  } },
+      { name: 'Oceania',       region: 'Oceania',       lat: -26, lng: 140,   bounds: { latMin: -50, latMax: 10,  lngMin: 110,  lngMax: 180  } },
+    ];
+
+    function detectContinent(lat, lng) {
+      // Check in order of priority (overlapping boxes resolved by order)
+      const priority = ['Europe', 'South America', 'North America', 'Oceania', 'Asia', 'Africa'];
+      for (const name of priority) {
+        const c = continents.find(x => x.name === name);
+        if (lat >= c.bounds.latMin && lat <= c.bounds.latMax &&
+            lng >= c.bounds.lngMin && lng <= c.bounds.lngMax) return c;
+      }
+      return null;
+    }
+
+    // ── FILTERS ──
+    const filterFields = ['year', 'region', 'country'];
+    const activeFilters = {};
+    let panelContinent = null; // independent panel filter from map continent click
+    let continentLabelMarkers = {}; // map of continent name → Leaflet marker
+    let continentGeoLayers = {}; // map of continent name → Leaflet GeoJSON layer
+
+    function getUnique(field) {
+      if (field === 'year') {
+        return [...new Set(travels.map(t => t.year))].sort((a, b) => b - a);
+      }
+      return [...new Set(travels.flatMap(t => t.locations.map(l => l[field])))].sort((a, b) => a.localeCompare(b));
+    }
+
+    filterFields.forEach(field => {
+      const sel = document.getElementById(`filter-${field}`);
+      getUnique(field).forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val; opt.textContent = val;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', () => { activeFilters[field] = sel.value; updateView(); });
     });
+
+    document.getElementById('filter-clear').addEventListener('click', () => {
+      filterFields.forEach(f => { activeFilters[f] = ''; document.getElementById(`filter-${f}`).value = ''; });
+      updateView();
+    });
+
+    document.getElementById('panel-clear').addEventListener('click', () => {
+      setPanelContinent(null);
+    });
+
+    function getFiltered() {
+      return travels.filter(t =>
+        (!activeFilters.year    || t.year === activeFilters.year) &&
+        (!activeFilters.region  || t.locations.some(l => l.region  === activeFilters.region)) &&
+        (!activeFilters.country || t.locations.some(l => l.country === activeFilters.country))
+      );
+    }
+
+    function getPanelFiltered() {
+      const base = getFiltered();
+      if (!panelContinent) return base;
+      return base.filter(t => t.locations.some(l => l.region === panelContinent.region));
+    }
+
+    function syncFilterUI() {
+      const hasActive = filterFields.some(f => activeFilters[f]);
+      document.getElementById('filter-clear').classList.toggle('visible', hasActive);
+      filterFields.forEach(f => {
+        document.getElementById(`filter-${f}`).classList.toggle('active', !!activeFilters[f]);
+      });
+    }
+
+    function setPanelContinent(continent) {
+      panelContinent = continent;
+
+      // Update GeoJSON layer styles to reflect active state
+      Object.entries(continentGeoLayers).forEach(([name, layer]) => {
+        const isActive = continent && continent.name === name;
+        layer.setStyle({ fillOpacity: isActive ? 0.1 : 0, weight: isActive ? 1 : 0 });
+      });
+
+      // Update panel header
+      document.getElementById('panel-title').textContent =
+        continent ? continent.name : 'All videos';
+      document.getElementById('panel-clear').classList.toggle('visible', !!continent);
+
+      renderPanel(getPanelFiltered());
+    }
+
+    // ── GRID ──
+    const grid = document.getElementById('travel-grid');
+
+    function renderGrid(filtered) {
+      grid.innerHTML = '';
+      filtered.forEach((t, i) => {
+        grid.insertAdjacentHTML('beforeend', `
+          <article class="video-card" data-id="${travels.indexOf(t)}" style="animation-delay:${i*0.05}s">
+            <div class="card-thumb">
+              <img src="${t.image || `https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg`}" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg'" alt="${t.title}" loading="lazy" />
+              <a class="card-yt-link" href="https://www.youtube.com/watch?v=${t.youtubeId}" target="_blank" rel="noopener" aria-label="Watch on YouTube" title="Watch on YouTube">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.75 15.5V8.5l6.25 3.5-6.25 3.5z"/></svg>
+              </a>
+              <div class="card-date">${t.season ? t.season + ' ' : ''}${t.year}</div>
+              <div class="card-overlay">
+                <p class="card-artist">${[...new Set(t.locations.map(l => l.country))].join(' · ').toUpperCase()}</p>
+                <p class="card-title">${t.title}</p>
+              </div>
+            </div>
+          </article>
+        `);
+      });
+
+      syncFilterUI();
+
+      grid.querySelectorAll('.video-card').forEach(card => {
+        card.addEventListener('click', e => {
+          if (e.target.closest('.card-yt-link')) return;
+          openModal(travels[+card.dataset.id]);
+        });
+      });
+    }
+
+    // ── PANEL ──
+    function renderPanel(filtered) {
+      const list = document.getElementById('panel-list');
+      const empty = document.getElementById('panel-empty');
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      filtered.forEach(t => {
+        const item = document.createElement('div');
+        item.className = 'panel-item';
+        item.innerHTML = `
+          <img class="panel-thumb" src="${t.image || `https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg`}" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg'" alt="${t.title}" loading="lazy" />
+          <div class="panel-info">
+            <div class="panel-item-title">${t.title}</div>
+            <div class="panel-item-meta">${[...new Set(t.locations.map(l => l.country))].join(', ')}</div>
+            <div class="panel-item-season">${t.season ? t.season + ' ' : ''}${t.year}</div>
+          </div>
+        `;
+        item.addEventListener('click', () => openModal(t));
+        list.appendChild(item);
+      });
+    }
+
+    // ── MAP ──
+    let map = null;
+    let markers = [];
+
+    function initMap() {
+      if (map) return;
+      map = L.map('travel-map', { zoomControl: true }).setView([25, 10], 2);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+        maxZoom: 18,
+      }).addTo(map);
+
+      // Load continent polygons for hover highlighting
+      fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson')
+        .then(r => r.json())
+        .then(geojson => {
+          // Group country features by continent
+          const byContinent = {};
+          geojson.features.forEach(f => {
+            const name = f.properties.CONTINENT;
+            if (!name || name === 'Antarctica' || name === 'Seven seas (open ocean)') return;
+            if (!byContinent[name]) byContinent[name] = [];
+            byContinent[name].push(f);
+          });
+
+          // Create interactive GeoJSON layer per continent with hover + click
+          Object.entries(byContinent).forEach(([name, features]) => {
+            const layer = L.geoJSON(
+              { type: 'FeatureCollection', features },
+              {
+                style: { fillColor: '#3b82f6', fillOpacity: 0, color: '#3b82f6', weight: 0 },
+                interactive: true,
+              }
+            ).addTo(map);
+
+            layer.on('mouseover', () => {
+              layer.setStyle({ fillOpacity: 0.18, weight: 1 });
+            });
+            layer.on('mouseout', () => {
+              const isActive = panelContinent && panelContinent.name === name;
+              layer.setStyle({ fillOpacity: isActive ? 0.1 : 0, weight: isActive ? 1 : 0 });
+            });
+            layer.on('click', e => {
+              L.DomEvent.stopPropagation(e);
+              const c = continents.find(x => x.name === name);
+              if (c) setPanelContinent(panelContinent && panelContinent.name === name ? null : c);
+            });
+
+            continentGeoLayers[name] = layer;
+          });
+        })
+        .catch(() => {}); // fail silently — continent interaction just won't appear
+    }
+
+    function renderMap(filtered) {
+      initMap();
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+
+      filtered.forEach(t => {
+        t.locations.forEach(loc => {
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="map-marker-pin" data-year="${t.year}">
+              <svg width="20" height="28" viewBox="0 0 20 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path class="pin-body" d="M10 1C5.03 1 1 5.03 1 10C1 16.5 10 27 10 27C10 27 19 16.5 19 10C19 5.03 14.97 1 10 1Z"
+                  fill="rgba(255,255,255,0.6)" stroke="rgba(0,0,0,0.35)" stroke-width="1.5"/>
+                <circle class="pin-dot" cx="10" cy="10" r="3" fill="rgba(0,0,0,0.4)"/>
+              </svg>
+            </div>`,
+            iconSize: [20, 28],
+            iconAnchor: [10, 27],
+            popupAnchor: [0, -30],
+          });
+
+          const marker = L.marker([loc.lat, loc.lng], { icon })
+            .addTo(map)
+            .bindPopup(L.popup({ maxWidth: 200, minWidth: 200, closeButton: true }).setContent(`
+              <img class="map-popup-thumb" src="${t.image || `https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg`}" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg'" alt="${t.title}" />
+              <div class="map-popup-info">
+                <div class="map-popup-title">${t.title}</div>
+                <div class="map-popup-meta">${loc.location}, ${loc.country} · ${t.season ? t.season + ' ' : ''}${t.year}</div>
+                ${t.notes ? `<div class="map-popup-meta" style="margin-top:0.25rem;font-style:italic;">${t.notes}</div>` : ''}
+                <a class="map-popup-watch" href="https://www.youtube.com/watch?v=${t.youtubeId}" target="_blank" rel="noopener">Watch on YouTube →</a>
+              </div>
+            `));
+
+          markers.push(marker);
+        });
+      });
+
+      if (filtered.length > 0) {
+        map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3));
+      }
+      setTimeout(() => map.invalidateSize(), 50);
+
+      // Render panel with current continent filter
+      renderPanel(getPanelFiltered());
+    }
+
+    // ── TOGGLE ──
+    let currentView = 'map';
+
+    document.getElementById('btn-grid').addEventListener('click', () => {
+      if (currentView === 'grid') return;
+      currentView = 'grid';
+      document.getElementById('btn-grid').classList.add('active');
+      document.getElementById('btn-map').classList.remove('active');
+      grid.classList.remove('hidden');
+      document.getElementById('map-container').classList.remove('visible');
+    });
+
+    document.getElementById('btn-map').addEventListener('click', () => {
+      if (currentView === 'map') return;
+      currentView = 'map';
+      document.getElementById('btn-map').classList.add('active');
+      document.getElementById('btn-grid').classList.remove('active');
+      grid.classList.add('hidden');
+      document.getElementById('map-container').classList.add('visible');
+      renderMap(getFiltered());
+    });
+
+    function updateView() {
+      const filtered = getFiltered();
+      renderGrid(filtered);
+      if (currentView === 'map') renderMap(filtered);
+    }
+
+    // ── MODAL ──
+    function openModal(t) {
+      document.getElementById('modal-iframe').src = `https://www.youtube.com/embed/${t.youtubeId}?autoplay=1`;
+      document.getElementById('modal-title').textContent = t.title;
+      document.getElementById('modal-location').textContent = t.locations.map(l => `${l.location}, ${l.country}`).join(' · ');
+      document.getElementById('modal-year').textContent = t.season ? `${t.season} ${t.year}` : t.year;
+      const extras = document.getElementById('modal-extras');
+      extras.innerHTML = t.notes
+        ? `<p class="modal-extra-label">Notes</p><p class="modal-extra-value">${t.notes}</p>`
+        : '';
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+      document.getElementById('modal-iframe').src = '';
+    }
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target === document.getElementById('modal')) closeModal();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    // ── INIT ──
+    grid.classList.add('hidden');
+    document.getElementById('map-container').classList.add('visible');
+    renderGrid(travels);
+    renderMap(travels);
   </script>
 </body>
 </html>
