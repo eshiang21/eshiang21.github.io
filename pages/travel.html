@@ -187,6 +187,47 @@
       transform: scale(1.2) translateY(-3px);
       filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));
     }
+
+    @keyframes ship-bob {
+      0%   { transform: translateY(0)    rotate(-2deg); }
+      50%  { transform: translateY(-4px) rotate(2deg); }
+      100% { transform: translateY(0)    rotate(-2deg); }
+    }
+    .map-marker-ship {
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      animation: ship-bob 3s ease-in-out infinite;
+      display: inline-block;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.2));
+      transition: transform 0.15s, filter 0.15s;
+      position: relative;
+    }
+    .map-marker-ship:hover {
+      transform: scale(1.25);
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+    }
+    .map-marker-ship::after {
+      content: attr(data-year);
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 0.18rem 0.45rem;
+      border-radius: 20px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+    .map-marker-ship:hover::after { opacity: 1; }
     .map-marker-pin svg .pin-body {
       transition: fill 0.15s, stroke 0.15s;
     }
@@ -589,6 +630,30 @@
       markers = [];
 
       filtered.forEach(t => {
+        // Special animated ship marker for Northern Europe Cruise
+        if (t.youtubeId === 'nIpv1JL3Ot4') {
+          const shipIcon = L.divIcon({
+            className: '',
+            html: `<div class="map-marker-ship" data-year="${t.year}">🚢</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+            popupAnchor: [0, -20],
+          });
+          const shipPopupContent = `
+            <img class="map-popup-thumb" src="${t.image || `https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg`}" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg'" alt="${t.title}" />
+            <div class="map-popup-info">
+              <div class="map-popup-title">${t.title}</div>
+              <div class="map-popup-meta">North Sea · ${t.season ? t.season + ' ' : ''}${t.year}</div>
+              ${t.notes ? `<div class="map-popup-meta" style="margin-top:0.25rem;font-style:italic;">${t.notes}</div>` : ''}
+              <a class="map-popup-watch" href="https://www.youtube.com/watch?v=${t.youtubeId}" target="_blank" rel="noopener">Watch on YouTube →</a>
+            </div>
+          `;
+          const shipMarker = L.marker([61, -12], { icon: shipIcon })
+            .addTo(map)
+            .bindPopup(L.popup({ maxWidth: 200, minWidth: 200, closeButton: true }).setContent(shipPopupContent));
+          markers.push(shipMarker);
+        }
+
         t.locations.forEach(loc => {
           const icon = L.divIcon({
             className: '',
