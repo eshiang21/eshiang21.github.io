@@ -199,10 +199,17 @@
         if (year !== currentYear) {
           currentSection = document.createElement('div');
           currentSection.className = 'year-section';
-          currentSection.innerHTML = `<div class="year-divider"><span>${year}</span></div>`;
+
+          const yh = document.createElement('div');
+          yh.className = 'year-heading';
+          yh.innerHTML = `<span class="yh-text"></span>`;
+          yh.querySelector('.yh-text').textContent = year;
+          currentSection.appendChild(yh);
+
           currentInnerGrid = document.createElement('div');
-          currentInnerGrid.className = 'video-grid';
+          currentInnerGrid.className = 'video-grid year-concerts';
           currentSection.appendChild(currentInnerGrid);
+
           grid.appendChild(currentSection);
           currentYear = year;
         }
@@ -230,19 +237,8 @@
         : `${concerts.length} videos`;
       if (!hasActive) {
         insertFeaturedTiles();
-        requestAnimationFrame(() => requestAnimationFrame(syncFeaturedCard));
       }
     }
-
-    function syncFeaturedCard() {
-      const card = document.querySelector('.year-section .video-card:not(.featured-card)');
-      if (!card) return;
-      const w = card.getBoundingClientRect().width;
-      document.querySelectorAll('.featured-inner > .video-grid').forEach(g => {
-        g.style.flexBasis = w + 'px';
-      });
-    }
-    window.addEventListener('resize', syncFeaturedCard);
 
     const featuredVideos = {
       '2026': 'aRn7MgIqbN0',
@@ -262,68 +258,112 @@
       '2024': '/videos/concerts/2024_clip.mp4',
     };
 
+    const featuredClipLabels = {
+      '2026': 'Ariana Grande - The Eternal Sunshine Tour',
+      '2025': 'BLACKPINK - WORLD TOUR <DEADLINE>',
+      '2024': 'Adele - Weekends with Adele',
+    };
+
     function insertFeaturedTiles() {
       document.querySelectorAll('.year-section').forEach(section => {
-        const yearDivider = section.querySelector('.year-divider');
-        const yearEl = yearDivider && yearDivider.querySelector('span');
-        if (!yearEl) return;
-        const year = yearEl.textContent.trim();
+        const yh = section.querySelector('.year-heading');
+        if (!yh) return;
+        const year = yh.querySelector('.yh-text')?.textContent?.trim();
+        if (!year) return;
         const ytId = featuredVideos[year];
         if (!ytId) return;
+
+        section.classList.add('has-featured');
+
         const imgSrc = featuredImages[year] || `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
         const thumb = `<img src="${imgSrc}" alt="Year in Review — ${year}" />`;
-        const ytLink = ytId
-          ? `<a class="card-yt-link" href="https://www.youtube.com/watch?v=${ytId}" target="_blank" rel="noopener noreferrer" aria-label="Watch on YouTube" title="Watch on YouTube">
-               <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.75 15.5V8.5l6.25 3.5-6.25 3.5z"/></svg>
-             </a>`
-          : '';
+        const ytLink = `<a class="card-yt-link" href="https://www.youtube.com/watch?v=${ytId}" target="_blank" rel="noopener noreferrer" aria-label="Watch on YouTube" title="Watch on YouTube">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.75 15.5V8.5l6.25 3.5-6.25 3.5z"/></svg>
+    </a>`;
 
         const clipSrc = featuredClips[year];
+        const clipLabel = featuredClipLabels[year] || '';
         const clipHtml = clipSrc
           ? `<div class="featured-clip">
-               <video autoplay muted loop playsinline>
-                 <source src="${clipSrc}" type="video/mp4">
-               </video>
-             </div>`
+              <video autoplay muted loop playsinline><source src="${clipSrc}" type="video/mp4"></video>
+              ${clipLabel ? `<div class="card-overlay"><div class="card-labels"><p class="card-title">${esc(clipLabel)}</p></div></div>` : ''}
+            </div>`
           : '';
 
         const featured = document.createElement('div');
         featured.className = 'featured-section';
         featured.innerHTML = `
-          <div class="featured-inner">
-            <div class="featured-animation">
-              <svg class="featured-waves" viewBox="0 0 800 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <defs>
-                  <clipPath id="cp-w-${year}"><path class="cp-white"/></clipPath>
-                  <clipPath id="cp-g-${year}"><path class="cp-grey"/></clipPath>
-                  <clipPath id="cp-b-${year}"><path class="cp-blue"/></clipPath>
-                </defs>
-                <path class="wave-grey"  fill="#d5d5d5" d="M0,108 C100,98 200,120 400,104 C600,92 700,115 800,106 L800,200 L0,200 Z"/>
-                <path class="wave-blue"  fill="#d6eaf8" d="M0,145 C100,155 200,138 400,150 C600,162 700,140 800,148 L800,200 L0,200 Z"/>
-                <path class="wave-white" fill="#ffffff" d="M0,0 L800,0 L800,65 C700,50 600,75 400,58 C200,42 100,58 0,68 Z"/>
-                <text x="400" y="181" font-size="230" font-weight="900" font-family="Inter,system-ui,sans-serif" text-anchor="middle" letter-spacing="-4" clip-path="url(#cp-w-${year})" fill="#d5d5d5">${year}</text>
-                <text x="400" y="181" font-size="230" font-weight="900" font-family="Inter,system-ui,sans-serif" text-anchor="middle" letter-spacing="-4" clip-path="url(#cp-g-${year})" fill="#d6eaf8">${year}</text>
-                <text x="400" y="181" font-size="230" font-weight="900" font-family="Inter,system-ui,sans-serif" text-anchor="middle" letter-spacing="-4" clip-path="url(#cp-b-${year})" fill="#ffffff">${year}</text>
-              </svg>
-            </div>
-            <div class="video-grid">
-              <article class="video-card featured-card" data-year="${year}" data-youtube-id="${ytId || ''}">
-                <div class="card-thumb" style="${ytId ? '' : 'background:#1a1a1a;'}">
-                  ${thumb}
-                  ${ytLink}
-                  <div class="card-overlay">
-                    <div class="card-labels">
-                      <p class="card-title">Year in Review — ${year}</p>
-                    </div>
-                  </div>
+      <div class="featured-inner">
+        <div class="video-grid">
+          <article class="video-card featured-card" data-year="${year}" data-youtube-id="${ytId}">
+            <div class="card-thumb">
+              ${thumb}
+              ${ytLink}
+              <div class="card-overlay">
+                <div class="card-labels">
+                  <p class="card-title">Year in Review — ${year}</p>
                 </div>
-              </article>
+              </div>
             </div>
-            ${clipHtml}
-          </div>
-        `;
-        yearDivider.after(featured);
+          </article>
+        </div>
+        ${clipHtml}
+      </div>
+    `;
+
+        // Insert featured section after year-heading (sibling in .year-section grid)
+        yh.after(featured);
       });
+
+      initYearHeadingScroll();
+    }
+
+    function initYearHeadingScroll() {
+      const NAV_H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 56;
+
+      const entries = [];
+      document.querySelectorAll('.year-section').forEach(section => {
+        const heading = section.querySelector('.year-heading');
+        const featured = section.querySelector('.featured-section');
+        const textEl = heading?.querySelector('.yh-text');
+        if (!heading || !textEl) return;
+        entries.push({ section, heading, featured, textEl });
+      });
+
+      function applyT(entry, t) {
+        const { heading, textEl } = entry;
+
+        // Derive col width from the section (stable), not the heading itself
+        // (heading.clientWidth creates a feedback loop — large font inflates column)
+        const sectionW = entry.section.clientWidth;
+        const colW = sectionW > 0 ? (sectionW - 2 * 24) / 3 : 300; // 2 × 1.5rem gap, 3 cols
+        const videoH = colW * (9 / 16);
+        const largePx = Math.min(Math.round(videoH * 0.49), colW * 0.60);
+        const smallPx = 12;
+        textEl.style.fontSize = (largePx + (smallPx - largePx) * t) + 'px';
+
+        // Extend white strip full-width only after featured header has scrolled past
+        heading.classList.toggle('yh-sticky', t >= 1);
+      }
+
+      function update() {
+        entries.forEach(entry => {
+          const { featured } = entry;
+          let t;
+          if (!featured) {
+            t = 1;
+          } else {
+            const rect = featured.getBoundingClientRect();
+            // t=0: featured top at nav bottom; t=1: featured bottom at nav bottom
+            t = Math.max(0, Math.min(1, (NAV_H - rect.top) / rect.height));
+          }
+          applyT(entry, t);
+        });
+      }
+
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
     }
 
     function updateFilters() {
@@ -336,74 +376,6 @@
     }
 
     renderGrid(concerts);
-
-    // ── Featured animation: morphing landscape waves ──
-    (function () {
-      // White: bottom edge of the white top-fill region (fills y=0 down to curve)
-      const whiteA = [ 68,  58,  42,  58,  75,  50,  65];
-      const whiteB = [ 78,  70,  54,  68,  85,  62,  75];
-
-      // Grey: peaks at left-center (x=200), troughs at right-center (x=600)
-      // Worst-case max Y across both keyframes = 128 (greyB max)
-      const greyA  = [108,  98, 120, 104,  92, 115, 106];
-      const greyB  = [118, 110, 128, 114, 102, 124, 116];
-
-      // Blue: troughs at left-center (x=200), peaks at right-center (x=600) — opposite profile to grey
-      // Worst-case min Y across both keyframes = 138 (blueA min); gap vs grey = 138-128 = 10px
-      const blueA  = [145, 155, 138, 150, 162, 140, 148];
-      const blueB  = [155, 162, 148, 158, 170, 150, 158];
-
-      // White fills from y=0 down to curve (reversed bezier, top edge always flush)
-      function buildWhitePath(y) {
-        return `M0,0 L800,0 L800,${y[6]} C700,${y[5]} 600,${y[4]} 400,${y[3]} C200,${y[2]} 100,${y[1]} 0,${y[0]} Z`;
-      }
-
-      // Grey and blue fill from their curve down to y=200
-      function buildPath(y) {
-        return `M0,${y[0]} C100,${y[1]} 200,${y[2]} 400,${y[3]} C600,${y[4]} 700,${y[5]} 800,${y[6]} L800,200 L0,200 Z`;
-      }
-
-      // Band between white wave bottom and blue wave top (the grey visual region)
-      function buildGreyClip(wY, bY) {
-        return `M0,${wY[0]} C100,${wY[1]} 200,${wY[2]} 400,${wY[3]} C600,${wY[4]} 700,${wY[5]} 800,${wY[6]} L800,${bY[6]} C700,${bY[5]} 600,${bY[4]} 400,${bY[3]} C200,${bY[2]} 100,${bY[1]} 0,${bY[0]} Z`;
-      }
-
-      function lerpArr(a, b, t) {
-        return a.map((v, i) => v + (b[i] - v) * t);
-      }
-
-      function ease(t) {
-        return (1 - Math.cos(t * Math.PI)) / 2;
-      }
-
-      function pingpong(ts, ms) {
-        const t = (ts % ms) / ms;
-        return t < 0.5 ? ease(t * 2) : ease((1 - t) * 2);
-      }
-
-      function tick(ts) {
-        const wY = lerpArr(whiteA, whiteB, pingpong(ts, 6000));
-        const gY = lerpArr(greyA,  greyB,  pingpong(ts, 9000));
-        const bY = lerpArr(blueA,  blueB,  pingpong(ts, 7500));
-
-        const whiteD    = buildWhitePath(wY);
-        const greyD     = buildPath(gY);
-        const blueD     = buildPath(bY);
-        const greyClipD = buildGreyClip(wY, bY);
-
-        document.querySelectorAll('.featured-waves').forEach(svg => {
-          svg.querySelector('.wave-white')?.setAttribute('d', whiteD);
-          svg.querySelector('.wave-grey')?.setAttribute('d', greyD);
-          svg.querySelector('.wave-blue')?.setAttribute('d', blueD);
-          svg.querySelector('.cp-white')?.setAttribute('d', whiteD);
-          svg.querySelector('.cp-grey')?.setAttribute('d', greyClipD);
-          svg.querySelector('.cp-blue')?.setAttribute('d', blueD);
-        });
-
-        requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-    })();
 
     document.getElementById('concert-grid').addEventListener('click', e => {
       if (e.target.closest('.card-yt-link')) return;
