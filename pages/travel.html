@@ -481,8 +481,10 @@
               </a>
               <div class="card-date">${t.season ? t.season + ' ' : ''}${t.year}</div>
               <div class="card-overlay">
-                <p class="card-artist">${[...new Set(t.locations.map(l => l.country))].map(fmtCountry).join(' · ')}</p>
-                <p class="card-title">${t.title}</p>
+                <div class="card-bottom-row">
+                  <p class="card-title">${t.title}</p>
+                  <p class="card-countries">${[...new Set(t.locations.map(l => l.country))].map(fmtCountry).join(' · ')}</p>
+                </div>
               </div>
             </div>
           </article>
