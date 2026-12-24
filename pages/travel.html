@@ -103,7 +103,9 @@
       cursor: pointer;
       align-items: center;
       transition: background 0.15s;
+      border-bottom: 1px solid var(--border);
     }
+    .panel-item:last-child { border-bottom: none; }
     .panel-item:hover { background: var(--surface); }
     .panel-item.active { background: var(--surface); }
     .panel-thumb {
@@ -132,9 +134,22 @@
     }
     .panel-item-season {
       font-size: 0.65rem;
-      color: var(--gray3);
+      color: var(--gray2);
       margin-top: 0.1rem;
-      font-style: italic;
+      font-weight: 500;
+    }
+    .panel-item-meta { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.25rem; }
+    .country-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.62rem;
+      font-style: normal;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--gray2);
+      white-space: nowrap;
     }
     #panel-empty {
       padding: 1.5rem 1rem;
@@ -297,6 +312,28 @@
   <script>
     document.getElementById('yr').textContent = '© ' + new Date().getFullYear();
 
+    // ── COUNTRY LOOKUP ──
+    const countryInfo = {
+      'United States':  { abbr: 'US', flag: '🇺🇸' },
+      'United Kingdom': { abbr: 'UK', flag: '🇬🇧' },
+      'Brazil':         { abbr: 'BR', flag: '🇧🇷' },
+      'Argentina':      { abbr: 'AR', flag: '🇦🇷' },
+      'Japan':          { abbr: 'JP', flag: '🇯🇵' },
+      'South Korea':    { abbr: 'KR', flag: '🇰🇷' },
+      'Belgium':        { abbr: 'BE', flag: '🇧🇪' },
+      'Netherlands':    { abbr: 'NL', flag: '🇳🇱' },
+      'Iceland':        { abbr: 'IS', flag: '🇮🇸' },
+      'Norway':         { abbr: 'NO', flag: '🇳🇴' },
+      'Taiwan':         { abbr: 'TW', flag: '🇹🇼' },
+    };
+    function fmtCountry(country) {
+      const info = countryInfo[country] || { abbr: country, flag: '' };
+      return `${info.abbr} ${info.flag}`;
+    }
+    function fmtCountryPill(country) {
+      return `<span class="country-pill">${fmtCountry(country)}</span>`;
+    }
+
     // ── DATA ──
     const travels = [
       { title: "Brazil & Argentina", youtubeId: "zKrWIXF0Wx8", year: "2025", season: "Summer", notes: "", image: "/images/travel/br_arg.png",
@@ -304,7 +341,7 @@
           { location: "Brazil",    country: "Brazil",    region: "South America", lat: -14.2350, lng: -51.9253 },
           { location: "Argentina", country: "Argentina", region: "South America", lat: -38.4161, lng: -63.6167 },
         ] },
-      { title: "London (Holidays!)", youtubeId: "-VDfiUaMN6o", year: "2025", season: "Winter", notes: "", image: "/images/travel/ln.png",
+      { title: "London ❄️", youtubeId: "-VDfiUaMN6o", year: "2025", season: "Winter", notes: "", image: "/images/travel/ln.png",
         locations: [
           { location: "London", country: "United Kingdom", region: "Europe", lat: 51.5074, lng: -0.1278 },
         ] },
@@ -444,7 +481,7 @@
               </a>
               <div class="card-date">${t.season ? t.season + ' ' : ''}${t.year}</div>
               <div class="card-overlay">
-                <p class="card-artist">${[...new Set(t.locations.map(l => l.country))].join(' · ').toUpperCase()}</p>
+                <p class="card-artist">${[...new Set(t.locations.map(l => l.country))].map(fmtCountry).join(' · ')}</p>
                 <p class="card-title">${t.title}</p>
               </div>
             </div>
@@ -481,7 +518,7 @@
           <img class="panel-thumb" src="${t.image || `https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg`}" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/${t.youtubeId}/hqdefault.jpg'" alt="${t.title}" loading="lazy" />
           <div class="panel-info">
             <div class="panel-item-title">${t.title}</div>
-            <div class="panel-item-meta">${[...new Set(t.locations.map(l => l.country))].join(', ')}</div>
+            <div class="panel-item-meta">${[...new Set(t.locations.map(l => l.country))].map(fmtCountryPill).join('')}</div>
             <div class="panel-item-season">${t.season ? t.season + ' ' : ''}${t.year}</div>
           </div>
         `;
