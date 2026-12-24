@@ -299,24 +299,40 @@ main { padding-top: var(--nav-h); }
 }
 
 .featured-inner {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 1rem;
+  align-items: start;
 }
 
 .featured-inner > .video-grid {
-  flex: 0 0 auto;
+  display: block;
   margin-bottom: 0;
+  min-width: 0;
 }
 
 .featured-animation {
-  flex: 1;
   min-width: 0;
   position: relative;
   border-radius: var(--radius);
   overflow: hidden;
   background: #d5d5d5;
+  aspect-ratio: 16/9;
+}
+
+.featured-clip {
+  min-width: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 16/9;
+}
+
+.featured-clip video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .featured-waves {
@@ -391,15 +407,19 @@ main { padding-top: var(--nav-h); }
   position: absolute;
   inset: 0;
   background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0) 55%);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 0.9rem;
   transition: background 0.2s;
 }
 
 .video-card:hover .card-overlay {
   background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.1) 55%);
+}
+
+.card-labels,
+.card-bottom-row {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 0.9rem;
+  right: 0.9rem;
 }
 
 .card-yt-link {

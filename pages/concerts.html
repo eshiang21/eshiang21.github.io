@@ -6,7 +6,7 @@
   <title>Concerts — Eddie</title>
   <link rel="stylesheet" href="../css/style.css" />
 </head>
-<body>
+<body class="concerts-page">
   <nav>
     <a class="nav-logo" href="../index.html">Eddie</a>
     <ul class="nav-links">
@@ -215,8 +215,10 @@
               </a>
               <div class="card-date">${c.date.replace(/,?\s\d{4}$/, '').toUpperCase()}</div>
               <div class="card-overlay">
-                <p class="card-artist">${esc(c.artist)}</p>
-                <p class="card-title">${esc(c.title)}</p>
+                <div class="card-labels">
+                  <p class="card-artist">${esc(c.artist)}</p>
+                  <p class="card-title">${esc(c.title)}</p>
+                </div>
               </div>
             </div>
           </article>
@@ -254,6 +256,12 @@
       '2024': '/images/concerts/2024.PNG',
     };
 
+    const featuredClips = {
+      '2026': '/videos/concerts/2026_clip.mp4',
+      '2025': '/videos/concerts/2025_clip.mp4',
+      '2024': '/videos/concerts/2024_clip.mp4',
+    };
+
     function insertFeaturedTiles() {
       document.querySelectorAll('.year-section').forEach(section => {
         const yearDivider = section.querySelector('.year-divider');
@@ -270,21 +278,19 @@
              </a>`
           : '';
 
+        const clipSrc = featuredClips[year];
+        const clipHtml = clipSrc
+          ? `<div class="featured-clip">
+               <video autoplay muted loop playsinline>
+                 <source src="${clipSrc}" type="video/mp4">
+               </video>
+             </div>`
+          : '';
+
         const featured = document.createElement('div');
         featured.className = 'featured-section';
         featured.innerHTML = `
           <div class="featured-inner">
-            <div class="video-grid">
-              <article class="video-card featured-card" data-year="${year}" data-youtube-id="${ytId || ''}">
-                <div class="card-thumb" style="${ytId ? '' : 'background:#1a1a1a;'}">
-                  ${thumb}
-                  ${ytLink}
-                  <div class="card-overlay">
-                    <p class="card-title">Year in Review — ${year}</p>
-                  </div>
-                </div>
-              </article>
-            </div>
             <div class="featured-animation">
               <svg class="featured-waves" viewBox="0 0 800 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <defs>
@@ -300,6 +306,20 @@
                 <text x="400" y="181" font-size="230" font-weight="900" font-family="Inter,system-ui,sans-serif" text-anchor="middle" letter-spacing="-4" clip-path="url(#cp-b-${year})" fill="#ffffff">${year}</text>
               </svg>
             </div>
+            <div class="video-grid">
+              <article class="video-card featured-card" data-year="${year}" data-youtube-id="${ytId || ''}">
+                <div class="card-thumb" style="${ytId ? '' : 'background:#1a1a1a;'}">
+                  ${thumb}
+                  ${ytLink}
+                  <div class="card-overlay">
+                    <div class="card-labels">
+                      <p class="card-title">Year in Review — ${year}</p>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+            ${clipHtml}
           </div>
         `;
         yearDivider.after(featured);
