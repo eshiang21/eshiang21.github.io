@@ -252,6 +252,12 @@
       '2024': '/images/concerts/2024.PNG',
     };
 
+    const featuredAccents = {
+      '2026': '#a8d8f0',  /* light blue */
+      '2025': '#f9c0ce',  /* soft pink */
+      '2024': '#f5d08a',  /* gold */
+    };
+
     const featuredClips = {
       '2026': '/videos/concerts/2026_clip.mp4',
       '2025': '/videos/concerts/2025_clip.mp4',
@@ -284,9 +290,11 @@
         const clipSrc = featuredClips[year];
         const clipLabel = featuredClipLabels[year] || '';
         const clipHtml = clipSrc
-          ? `<div class="featured-clip">
-              <video autoplay muted loop playsinline><source src="${clipSrc}" type="video/mp4"></video>
-              ${clipLabel ? `<div class="card-overlay"><div class="card-labels"><p class="card-title">${esc(clipLabel)}</p></div></div>` : ''}
+          ? `<div class="featured-clip-wrapper">
+              <div class="featured-clip">
+                <video autoplay muted loop playsinline><source src="${clipSrc}" type="video/mp4"></video>
+              </div>
+              ${clipLabel ? `<p class="featured-label">${esc(clipLabel)}</p>` : ''}
             </div>`
           : '';
 
@@ -299,12 +307,8 @@
             <div class="card-thumb">
               ${thumb}
               ${ytLink}
-              <div class="card-overlay">
-                <div class="card-labels">
-                  <p class="card-title">Year in Review — ${year}</p>
-                </div>
-              </div>
             </div>
+            <p class="featured-label">Year in Review — ${year}</p>
           </article>
         </div>
         ${clipHtml}
@@ -313,6 +317,36 @@
 
         // Insert featured section after year-heading (sibling in .year-section grid)
         yh.after(featured);
+
+        // Mouse-tracking gradient on the dark gray inner container
+        const inner = featured.querySelector('.featured-inner');
+        const accent = featuredAccents[year];
+        if (accent) section.style.setProperty('--accent', accent);
+
+        // Mouse-tracking gradients — listen on window so both update
+        // regardless of where the cursor is on the page.
+        // Coverage: 30–50% of the element is the accent color, based on how
+        // close the mouse is to the element's center (closest = 50%, farther = 30%).
+        const MAX_DIST = Math.sqrt(0.5 * 0.5 + 0.5 * 0.5); // ~0.707
+        function calcCoverage(nx, ny) {
+          const dist = Math.sqrt((nx - 0.5) ** 2 + (ny - 0.5) ** 2);
+          return (30 + 20 * Math.max(0, 1 - dist / MAX_DIST)).toFixed(1) + '%';
+        }
+        window.addEventListener('mousemove', e => {
+          const rt = yh.querySelector('.yh-text').getBoundingClientRect();
+          const txN = (e.clientX - rt.left) / rt.width;
+          const tyN = (e.clientY - rt.top)  / rt.height;
+          yh.style.setProperty('--tx',         (txN * 100).toFixed(1) + '%');
+          yh.style.setProperty('--ty',         (tyN * 100).toFixed(1) + '%');
+          yh.style.setProperty('--t-coverage', calcCoverage(txN, tyN));
+
+          const ri = inner.getBoundingClientRect();
+          const mxN = (e.clientX - ri.left) / ri.width;
+          const myN = (e.clientY - ri.top)  / ri.height;
+          inner.style.setProperty('--mx',       (mxN * 100).toFixed(1) + '%');
+          inner.style.setProperty('--my',       (myN * 100).toFixed(1) + '%');
+          inner.style.setProperty('--coverage', calcCoverage(mxN, myN));
+        }, { passive: true });
       });
 
       initYearHeadingScroll();
@@ -320,6 +354,12 @@
 
     function initYearHeadingScroll() {
       const NAV_H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 56;
+      const GRAY1 = [0x44, 0x44, 0x44];
+
+      function hexToRgb(hex) {
+        const h = hex.trim().replace('#', '');
+        return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+      }
 
       const entries = [];
       document.querySelectorAll('.year-section').forEach(section => {
@@ -327,11 +367,13 @@
         const featured = section.querySelector('.featured-section');
         const textEl = heading?.querySelector('.yh-text');
         if (!heading || !textEl) return;
-        entries.push({ section, heading, featured, textEl });
+        const accentHex = section.style.getPropertyValue('--accent').trim();
+        const accentRgb = accentHex.startsWith('#') ? hexToRgb(accentHex) : null;
+        entries.push({ section, heading, featured, textEl, accentRgb });
       });
 
       function applyT(entry, t) {
-        const { heading, textEl } = entry;
+        const { heading, textEl, accentRgb } = entry;
 
         // Derive col width from the section (stable), not the heading itself
         // (heading.clientWidth creates a feedback loop — large font inflates column)
@@ -342,8 +384,19 @@
         const smallPx = 12;
         textEl.style.fontSize = (largePx + (smallPx - largePx) * t) + 'px';
 
+        // Interpolate accent → gray1 as t goes 0→1, driving gradient via inline style
+        if (accentRgb && t < 1) {
+          const r = Math.round(accentRgb[0] + (GRAY1[0] - accentRgb[0]) * t);
+          const g = Math.round(accentRgb[1] + (GRAY1[1] - accentRgb[1]) * t);
+          const b = Math.round(accentRgb[2] + (GRAY1[2] - accentRgb[2]) * t);
+          textEl.style.backgroundImage = `radial-gradient(ellipse at var(--tx,30%) var(--ty,50%), rgb(${r},${g},${b}) 0%, rgb(${r},${g},${b}) var(--t-coverage,40%), #444444 100%)`;
+        } else {
+          textEl.style.backgroundImage = '';
+        }
+
         // Extend white strip full-width only after featured header has scrolled past
-        heading.classList.toggle('yh-sticky', t >= 1);
+        heading.classList.toggle('yh-sticky',   t >= 1);
+        heading.classList.toggle('yh-gradient', t <  1);
       }
 
       function update() {
