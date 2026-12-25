@@ -262,6 +262,25 @@ main { padding-top: var(--nav-h); }
   border-color: var(--black);
 }
 
+.filter-toggle {
+  appearance: none;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-family: var(--sans);
+  color: var(--black);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.filter-toggle.active {
+  background-color: var(--black);
+  color: white;
+  border-color: var(--black);
+}
+
 .filter-clear {
   font-size: 0.72rem;
   color: var(--gray2);
