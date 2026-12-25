@@ -316,36 +316,96 @@ main { padding-top: var(--nav-h); }
 .year-section.has-featured {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
+  column-gap: 1.5rem;
+  row-gap: 0;           /* concerts row sits flush against the dark band */
   align-items: start;
-  padding: 0 1.5rem;  /* no top/bottom — grid gap handles all vertical spacing */
+  padding: 0 1.5rem;
+  background: #ebebeb;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-
 
 .year-section.has-featured .year-heading {
   grid-column: 1;
   grid-row: 1 / -1;   /* spans all rows so sticky persists through concerts */
   align-self: start;
-  background: var(--bg);
+  background: transparent;  /* dark comes from section background */
   min-width: 0;
   overflow: hidden;
+}
+
+/* In light gray band: no box-shadow needed — dark comes from section background */
+.year-section.has-featured .year-heading.yh-gradient {
+  box-shadow: none;
+}
+
+/* Year number: dark gray throughout all scroll states */
+.year-section.has-featured .yh-text {
+  color: var(--gray1);
+}
+
+/* Year number gradient: background set by JS (interpolated), clip/color set here */
+.year-section.has-featured .year-heading.yh-gradient .yh-text {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Featured label: text below each video within the dark gray section */
+.featured-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  padding-top: 0.5rem;
+}
+
+/* Stack video + label vertically */
+.year-section.has-featured .featured-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.featured-clip-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Dark gray sub-section wrapping both featured videos */
+.year-section.has-featured .featured-inner {
+  background: radial-gradient(ellipse at var(--mx, 20%) var(--my, 30%), var(--accent, #f9c0ce) 0%, var(--accent, #f9c0ce) var(--coverage, 40%), var(--gray1) 100%);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+/* Sticky: revert to white strip (standard behavior) */
+.year-section.has-featured .year-heading.yh-sticky {
+  background: var(--bg);
+  box-shadow: 0 0 0 100vw var(--bg);
 }
 
 .year-section.has-featured .featured-section {
   grid-column: 2 / span 2;  /* cols 2-3, aligns with right 2 concert cards */
   grid-row: 1;
   align-self: center;
-  background: none;
-  padding: 0;
+  background: none;         /* dark from section background */
+  padding: 1.5rem 0;        /* vertical breathing room within the dark band */
   border-radius: 0;
 }
 
+/* Concert cards row: white background covers the dark section bg in row 2.
+   Negative margins cancel the section's horizontal padding so the white
+   band spans edge-to-edge, including the col-1 year-heading area. */
 .year-section.has-featured .year-concerts {
-  grid-column: 1 / -1;  /* full 3 cols — col 1 aligns with year heading */
+  grid-column: 1 / -1;
   grid-row: 2;
   grid-template-columns: repeat(3, 1fr);
+  background: var(--bg);
+  margin: 0 -1.5rem;
+  padding: 1.5rem;
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
 }
 
 /* non-featured: simple block, year heading as divider */
